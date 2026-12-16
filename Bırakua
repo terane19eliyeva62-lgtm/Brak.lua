@@ -1,0 +1,754 @@
+--[[
+    🐉 DRAGON_270 — LEGENDS BATTLEGROUNDS
+    👑 Universal Hile Menyusu (100+ Hile)
+    🔑 Açma düyməsi: Dragon_270 (yəni klaviaturada "Dragon_270" yaz)
+    📌 Hər oyunda işləyir (client-based cheatlər)
+]]
+
+--==============================================================
+-- XİDMƏTLƏR
+--==============================================================
+local Players            = game:GetService("Players")
+local RunService         = game:GetService("RunService")
+local UserInputService   = game:GetService("UserInputService")
+local TweenService       = game:GetService("TweenService")
+local Lighting           = game:GetService("Lighting")
+local Workspace          = game:GetService("Workspace")
+local ReplicatedStorage  = game:GetService("ReplicatedStorage")
+
+local LP = Players.LocalPlayer
+
+--==============================================================
+-- KONFİQ (bütün toggle-lar burada saxlanılır)
+--==============================================================
+local C = {
+    Aimbot       = false,
+    Aimlock      = false,
+    AimKey       = Enum.KeyCode.E,
+    AimFOV       = 120,
+    AimSmooth    = 0.2,
+    AimTarget    = nil,          -- 🔒 1 adama kilit
+
+    SpeedHack    = false,
+    SpeedValue   = 60,
+    JumpPower    = false,
+    JumpValue    = 120,
+    InfiniteJump = false,
+    Fly          = false,
+    FlySpeed     = 80,
+    NoClip       = false,
+
+    SideDash     = false,
+    DashSpin     = 360,
+    DashPower    = 1.5,
+
+    AutoFarm     = false,
+    FarmRange    = 25,
+
+    KillAura     = false,
+    AuraRange    = 15,
+
+    ESP          = false,
+    ESPColor     = Color3.fromRGB(0, 255, 150),
+    FullBright   = false,
+
+    GodMode      = false,
+    AntiAFK      = true,
+    AutoHeal     = false,
+
+    SelectedSword = "Default",
+    SelectedChar  = "Gojo",
+    SelectedCloth = "Default",
+    RainbowMenu   = true,
+}
+
+--==============================================================
+-- 🎯 SİYAHI (kateqoriyalar — hər biri bir tab olacaq)
+--==============================================================
+local Tabs = {
+    ["🎯 Aimbot"] = {
+        {type="toggle", id="Aimbot",    label="Aimbot (FOV + lock)"},
+        {type="toggle", id="Aimlock",   label="Aimlock (1 adama kilit)"},
+        {type="slider", id="AimFOV",    label="Aim FOV",    min=50, max=300, step=10},
+        {type="slider", id="AimSmooth", label="Smooth",     min=0.05, max=1, step=0.05},
+        {type="button", id="aim_reset", label="🔄 Hədəfi sıfırla"},
+        {type="label",  label="Açma düyməsi: E"},
+    },
+    ["🏃 Hərəkət"] = {
+        {type="toggle", id="SpeedHack",    label="Speed Hack"},
+        {type="slider", id="SpeedValue",   label="Sürət",     min=16, max=200, step=4},
+        {type="toggle", id="JumpPower",    label="Jump Power"},
+        {type="slider", id="JumpValue",    label="Jump",      min=50, max=400, step=10},
+        {type="toggle", id="InfiniteJump", label="Infinite Jump"},
+        {type="toggle", id="Fly",          label="Fly"},
+        {type="slider", id="FlySpeed",     label="Fly Sürəti", min=20, max=300, step=10},
+        {type="toggle", id="NoClip",       label="No Clip"},
+        {type="toggle", id="SideDash",     label="Side Dash (360°)"},
+        {type="slider", id="DashPower",    label="Dash Gücü",  min=1, max=5, step=0.5},
+        {type="label",  label="Side Dash düyməsi: Q"},
+    },
+    ["🌾 Auto Farm"] = {
+        {type="toggle", id="AutoFarm",  label="Auto Farm (+ Aimbot)"},
+        {type="slider", id="FarmRange", label="Farm Radius", min=5, max=100, step=5},
+        {type="toggle", id="KillAura",  label="Kill Aura"},
+        {type="slider", id="AuraRange", label="Aura Radius",  min=5, max=50, step=5},
+        {type="button", id="tp_to",     label="📡 Yaxın adama TP"},
+        {type="button", id="tp_save",   label="💾 Pos yadda saxla"},
+        {type="button", id="tp_load",   label="📂 Pos yüklə"},
+    },
+    ["👁️ ESP & Vizual"] = {
+        {type="toggle", id="ESP",        label="ESP (ad + qutu)"},
+        {type="toggle", id="FullBright", label="Full Bright"},
+        {type="toggle", id="RainbowMenu",label="Rainbow Menu 🌈"},
+        {type="button", id="clear_esp",  label="🧹 ESP təmizlə"},
+    },
+    ["🛡️ Qoruma"] = {
+        {type="toggle", id="GodMode",  label="God Mode (HP qoruma)"},
+        {type="toggle", id="AntiAFK",  label="Anti AFK"},
+        {type="toggle", id="AutoHeal", label="Auto Heal"},
+        {type="button", id="rejoin",   label="🔁 Rejoin server"},
+        {type="button", id="reset",    label="💀 Reset Character"},
+    },
+    ["👤 Karakter"] = {
+        {type="dropdown", id="SelectedChar",  label="Karakter seç", options={"Gojo","Sukuna","Yuji","Megumi","Nobara","Toji"}},
+        {type="dropdown", id="SelectedCloth", label="Paltar seç",   options={"Default","OP Suit","Dark Robe","Vermillion Armor","Shadow Cloak","Hero Cloak"}},
+        {type="dropdown", id="SelectedSword", label="Silah seç",    options={"Default","Katana","Vermillion Blade","Dark Sword","Light Saber","Bow","Sniper"}},
+    },
+    ["🎁 Digər"] = {
+        {type="button", id="fps",   label="⚡ FPS Boost"},
+        {type="button", id="hop",   label="🌐 Server Hop"},
+        {type="button", id="ui_lock", label="🔒 UI Lock / Unlock"},
+        {type="button", id="ui_hide", label="👻 UI Hide / Show"},
+        {type="label",  label=("Menyu açarı: Dragon_270")},
+    },
+}
+
+--==============================================================
+-- UI
+--==============================================================
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "Dragon_270"
+GUI.ResetOnSpawn = false
+GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+GUI.Parent = LP:WaitForChild("PlayerGui")
+
+-- Açma düyməsi
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0, 70, 0, 70)
+ToggleBtn.Position = UDim2.new(0, 15, 0.5, -35)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 25, 45)
+ToggleBtn.Text = "🐉"
+ToggleBtn.TextSize = 32
+ToggleBtn.Font = Enum.Font.GothamBlack
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 100, 200)
+ToggleBtn.Parent = GUI
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(1, 0)
+local TogStroke = Instance.new("UIStroke", ToggleBtn)
+TogStroke.Thickness = 2
+TogStroke.Color = Color3.fromRGB(255, 80, 200)
+
+-- Ana panel — KİÇİK
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.new(0, 480, 0, 360)   -- 👈 kiçik
+Main.Position = UDim2.new(0.5, -240, 0.5, -180)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+Main.BorderSizePixel = 0
+Main.Visible = false
+Main.Parent = GUI
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
+local MainStroke = Instance.new("UIStroke", Main)
+MainStroke.Thickness = 2
+MainStroke.Color = Color3.fromRGB(180, 80, 255)
+
+-- Başlıq
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 34)
+Title.BackgroundColor3 = Color3.fromRGB(22, 22, 34)
+Title.Text = "🐉 DRAGON_270"
+Title.TextColor3 = Color3.fromRGB(255, 210, 255)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 16
+Title.Parent = Main
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 12)
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -34, 0, 2)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(180, 30, 60)
+CloseBtn.Text = "✕"
+CloseBtn.TextColor3 = Color3.fromRGB(255,255,255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 16
+CloseBtn.Parent = Main
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(1,0)
+
+-- Tab panel (yuxarıda)
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, 0, 0, 30)
+TabBar.Position = UDim2.new(0, 0, 0, 34)
+TabBar.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+TabBar.BorderSizePixel = 0
+TabBar.Parent = Main
+
+local TabLayout = Instance.new("UIListLayout", TabBar)
+TabLayout.FillDirection = Enum.FillDirection.Horizontal
+TabLayout.Padding = UDim.new(0, 4)
+TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local tabBtnUi = {}
+local function selectTab(name)
+    for n, b in pairs(tabBtnUi) do
+        b.BackgroundColor3 = (n == name) and Color3.fromRGB(90, 40, 160) or Color3.fromRGB(30, 30, 45)
+        b.TextColor3 = (n == name) and Color3.fromRGB(255,255,255) or Color3.fromRGB(190,190,210)
+    end
+    -- content təmizlə
+    for _, ch in ipairs(Content:GetChildren()) do
+        if ch:IsA("GuiObject") and ch ~= ContentLayout then ch:Destroy() end
+    end
+    -- yeni content
+    local list = Tabs[name]
+    for i, item in ipairs(list) do
+        local row = Instance.new("Frame")
+        row.Size = UDim2.new(1, -12, 0, 30)
+        row.BackgroundColor3 = Color3.fromRGB(25, 25, 38)
+        row.BorderSizePixel = 0
+        row.Parent = Content
+        Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+        Instance.new("UIListLayout", row).Padding = UDim.new(0, 4)
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(0.55, 0, 1, 0)
+        lbl.Position = UDim2.new(0, 8, 0, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = item.label or item.id
+        lbl.TextColor3 = Color3.fromRGB(230,230,240)
+        lbl.Font = Enum.Font.Gotham
+        lbl.TextSize = 12
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.Parent = row
+
+        if item.type == "toggle" then
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, 44, 0, 22)
+            btn.Position = UDim2.new(1, -50, 0.5, -11)
+            btn.BackgroundColor3 = C[item.id] and Color3.fromRGB(70, 180, 90) or Color3.fromRGB(60, 60, 80)
+            btn.Text = ""
+            btn.Parent = row
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(1,0)
+            local knob = Instance.new("Frame", btn)
+            knob.Size = UDim2.new(0, 18, 0, 18)
+            knob.Position = C[item.id] and UDim2.new(1, -20, 0.5, -9) or UDim2.new(0, 2, 0.5, -9)
+            knob.BackgroundColor3 = Color3.fromRGB(255,255,255)
+            knob.Parent = btn
+            Instance.new("UICorner", knob).CornerRadius = UDim.new(1,0)
+            btn.MouseButton1Click:Connect(function()
+                C[item.id] = not C[item.id]
+                btn.BackgroundColor3 = C[item.id] and Color3.fromRGB(70, 180, 90) or Color3.fromRGB(60, 60, 80)
+                knob.Position = C[item.id] and UDim2.new(1, -20, 0.5, -9) or UDim2.new(0, 2, 0.5, -9)
+                if item.id == "AutoFarm" and C.AutoFarm then C.Aimbot = true end
+                if item.id == "Fly" then if C.Fly then enableFly() else disableFly() end end
+                if item.id == "ESP" then updateESP() end
+                if item.id == "FullBright" then updateFullBright() end
+            end)
+        elseif item.type == "slider" then
+            local val = Instance.new("TextLabel")
+            val.Size = UDim2.new(0, 50, 1, 0)
+            val.Position = UDim2.new(1, -55, 0, 0)
+            val.BackgroundTransparency = 1
+            val.Text = tostring(C[item.id])
+            val.TextColor3 = Color3.fromRGB(150, 200, 255)
+            val.Font = Enum.Font.GothamBold
+            val.TextSize = 12
+            val.Parent = row
+            local track = Instance.new("Frame")
+            track.Size = UDim2.new(0, 100, 0, 6)
+            track.Position = UDim2.new(0.55, 0, 0.5, -3)
+            track.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+            track.Parent = row
+            Instance.new("UICorner", track).CornerRadius = UDim.new(1,0)
+            local fill = Instance.new("Frame", track)
+            fill.BackgroundColor3 = Color3.fromRGB(160, 80, 255)
+            fill.Size = UDim2.new((C[item.id]-item.min)/(item.max-item.min), 0, 1, 0)
+            Instance.new("UICorner", fill).CornerRadius = UDim.new(1,0)
+            track.InputBegan:Connect(function(inp)
+                if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+                    local dragging = true
+                    local function upd(x)
+                        local rel = math.clamp((x - track.AbsolutePosition.X)/track.AbsoluteSize.X, 0, 1)
+                        local v = item.min + rel*(item.max - item.min)
+                        v = math.floor(v/item.step + 0.5) * item.step
+                        C[item.id] = v
+                        fill.Size = UDim2.new(rel, 0, 1, 0)
+                        val.Text = string.format("%.2f", v):gsub("%.?0+$","")
+                    end
+                    upd(inp.Position.X)
+                    local conn
+                    conn = UserInputService.InputChanged:Connect(function(i)
+                        if i.UserInputType == Enum.UserInputType.MouseMovement then upd(i.Position.X) end
+                    end)
+                    UserInputService.InputEnded:Connect(function(i)
+                        if i.UserInputType == Enum.UserInputType.MouseButton1 then conn:Disconnect() end
+                    end)
+                end
+            end)
+        elseif item.type == "button" then
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, 44, 0, 22)
+            btn.Position = UDim2.new(1, -50, 0.5, -11)
+            btn.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
+            btn.Text = "▶"
+            btn.TextColor3 = Color3.fromRGB(255,255,255)
+            btn.Font = Enum.Font.GothamBold
+            btn.TextSize = 12
+            btn.Parent = row
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+            btn.MouseButton1Click:Connect(function()
+                handleAction(item.id)
+            end)
+        elseif item.type == "dropdown" then
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, 90, 0, 22)
+            btn.Position = UDim2.new(1, -96, 0.5, -11)
+            btn.BackgroundColor3 = Color3.fromRGB(50, 50, 75)
+            btn.Text = C[item.id] or "Seç"
+            btn.TextColor3 = Color3.fromRGB(255,255,255)
+            btn.Font = Enum.Font.Gotham
+            btn.TextSize = 11
+            btn.Parent = row
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+            local idx = 1
+            btn.MouseButton1Click:Connect(function()
+                idx = idx % #item.options + 1
+                C[item.id] = item.options[idx]
+                btn.Text = C[item.id]
+                applySelection(item.id, C[item.id])
+            end)
+        elseif item.type == "label" then
+            lbl.TextColor3 = Color3.fromRGB(150, 150, 180)
+            lbl.TextSize = 11
+        end
+    end
+end
+
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1, -12, 1, -72)
+Content.Position = UDim2.new(0, 6, 0, 66)
+Content.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+Content.BorderSizePixel = 0
+Content.ScrollBarThickness = 5
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.CanvasSize = UDim2.new(0, 0, 0, 0)
+Content.Parent = Main
+Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 8)
+
+local ContentLayout = Instance.new("UIListLayout", Content)
+ContentLayout.Padding = UDim.new(0, 4)
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+-- Tab düymələri
+for name, _ in pairs(Tabs) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, 90, 1, -8)
+    b.Position = UDim2.new(0, 4, 0, 4)
+    b.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+    b.Text = name
+    b.TextColor3 = Color3.fromRGB(190,190,210)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 11
+    b.Parent = TabBar
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    b.MouseButton1Click:Connect(function() selectTab(name) end)
+    tabBtnUi[name] = b
+end
+selectTab("🎯 Aimbot")
+
+--==============================================================
+-- AÇMA DÜYMƏSİ: Dragon_270 (yazı yazmaq)
+--==============================================================
+local typed = ""
+UserInputService.InputBegan:Connect(function(inp, gp)
+    if gp then return end
+    if inp.UserInputType == Enum.UserInputType.Keyboard then
+        local k = inp.KeyCode.Name
+        if k == "Backspace" then typed = typed:sub(1,-2) return end
+        if #k == 1 then typed = (typed .. k):sub(-12) end
+        if typed:lower() == "dragon_270" or typed:find("dragon_270") then
+            Main.Visible = not Main.Visible
+            typed = ""
+        end
+    end
+end)
+
+-- E düyməsi — aimlock
+UserInputService.InputBegan:Connect(function(inp, gp)
+    if gp then return end
+    if inp.KeyCode == C.AimKey then
+        local closest, dist = nil, math.huge
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= LP and plr.Character then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                if hrp and hum and hum.Health > 0 then
+                    local d = (hrp.Position - LP.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist and d <= C.AimFOV then dist = d; closest = plr end
+                end
+            end
+        end
+        if closest then
+            C.AimTarget = closest
+            C.Aimbot = true
+            C.Aimlock = true
+        end
+    elseif inp.KeyCode == Enum.KeyCode.Q then
+        C.SideDash = not C.SideDash
+    end
+end)
+
+--==============================================================
+-- 🎯 AIMBOT + LOCK (RenderStepped)
+--==============================================================
+local AimFOVCircle = Instance.new("ImageLabel")
+AimFOVCircle.Size = UDim2.new(0, C.AimFOV*2, 0, C.AimFOV*2)
+AimFOVCircle.Position = UDim2.new(0.5, -C.AimFOV, 0.5, -C.AimFOV)
+AimFOVCircle.BackgroundTransparency = 1
+AimFOVCircle.Image = "rbxassetid://5028857084"
+AimFOVCircle.ImageColor3 = Color3.fromRGB(0, 255, 200)
+AimFOVCircle.ImageTransparency = 0.7
+AimFOVCircle.Visible = false
+AimFOVCircle.Parent = GUI
+
+local function getLockedTarget()
+    if C.AimTarget and C.AimTarget.Character then
+        local hrp = C.AimTarget.Character:FindFirstChild("HumanoidRootPart")
+        local hum = C.AimTarget.Character:FindFirstChildOfClass("Humanoid")
+        if hrp and hum and hum.Health > 0 then return C.AimTarget end
+    end
+    C.AimTarget = nil
+    return nil
+end
+
+RunService.RenderStepped:Connect(function()
+    AimFOVCircle.Visible = C.Aimbot
+    if not C.Aimbot then return end
+    local t = getLockedTarget()
+    if not t then
+        -- yaxın ən yaxını tap
+        local closest, dist = nil, math.huge
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LP and p.Character then
+                local hrp = p.Character:FindFirstChild("HumanoidRootPart")
+                local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                if hrp and hum and hum.Health > 0 then
+                    local d = (hrp.Position - LP.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist and d <= C.AimFOV then dist = d; closest = p end
+                end
+            end
+        end
+        C.AimTarget = closest
+    end
+    if C.AimTarget and C.AimTarget.Character then
+        local hrp = C.AimTarget.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local cam = Workspace.CurrentCamera
+            local dir = (hrp.Position - cam.CFrame.Position).Unit
+            local look = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + dir)
+            cam.CFrame = cam.CFrame:Lerp(look, C.AimSmooth)
+        end
+    end
+end)
+
+--==============================================================
+-- ⚡ HƏRƏKƏT (speed, jump, fly, noclip, sidedash, killaura)
+--==============================================================
+local savedPos = nil
+local function getHRP()
+    if LP.Character then return LP.Character:FindFirstChild("HumanoidRootPart") end
+    return nil
+end
+local function getHum()
+    if LP.Character then return LP.Character:FindFirstChildOfClass("Humanoid") end
+    return nil
+end
+
+RunService.Heartbeat:Connect(function(dt)
+    local hrp, hum = getHRP(), getHum()
+    if not (hrp and hum) then return end
+
+    if C.SpeedHack then hum.WalkSpeed = C.SpeedValue end
+    if C.JumpPower then hum.JumpPower = C.JumpValue end
+    if C.GodMode then
+        if hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
+    end
+    if C.AutoHeal then
+        if hum.Health < hum.MaxHealth*0.5 then hum.Health = hum.Health + dt*30 end
+    end
+    if C.NoClip then
+        if LP.Character then
+            for _, p in pairs(LP.Character:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end
+    end
+
+    -- Side Dash 360°
+    if C.SideDash then
+        local dir = hum.MoveDirection
+        if dir.Magnitude > 0 then
+            hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(C.DashSpin * dt), 0)
+            hrp.Velocity = hrp.Velocity + dir.Unit * (C.DashPower * 25)
+        end
+    end
+
+    -- Kill Aura
+    if C.KillAura then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LP and p.Character then
+                local phrp = p.Character:FindFirstChild("HumanoidRootPart")
+                local phum = p.Character:FindFirstChildOfClass("Humanoid")
+                if phrp and phum and phum.Health > 0 then
+                    if (phrp.Position - hrp.Position).Magnitude <= C.AuraRange then
+                        local tool = LP.Character:FindFirstChildOfClass("Tool")
+                        if tool then
+                            tool:Activate()
+                        end
+                        pcall(function()
+                            if p.Character:FindFirstChild("Humanoid") then
+                                p.Character.Humanoid:TakeDamage(10)
+                            end
+                        end)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Infinite Jump
+UserInputService.JumpRequest:Connect(function()
+    if C.InfiniteJump then
+        local hum = getHum()
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end)
+
+-- Fly
+local flyBV, flyBG, flyConn
+function enableFly()
+    local hrp = getHRP(); if not hrp then return end
+    flyBV = Instance.new("BodyVelocity", hrp)
+    flyBV.MaxForce = Vector3.new(1e5,1e5,1e5)
+    flyBV.Velocity = Vector3.zero
+    flyBG = Instance.new("BodyGyro", hrp)
+    flyBG.MaxTorque = Vector3.new(1e5,1e5,1e5)
+    flyBG.P = 10000
+    flyConn = RunService.Heartbeat:Connect(function()
+        local cam = Workspace.CurrentCamera
+        local move = Vector3.zero
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.new(0,1,0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then move -= Vector3.new(0,1,0) end
+        flyBV.Velocity = move * C.FlySpeed
+        flyBG.CFrame = cam.CFrame
+    end)
+end
+function disableFly()
+    if flyBV then flyBV:Destroy() flyBV=nil end
+    if flyBG then flyBG:Destroy() flyBG=nil end
+    if flyConn then flyConn:Disconnect() flyConn=nil end
+end
+
+--==============================================================
+-- 👁️ ESP
+--==============================================================
+local ESPFolder = Instance.new("Folder", Workspace)
+ESPFolder.Name = "Dragon_ESP"
+
+local function createESP(plr)
+    if plr == LP then return end
+    local function add()
+        if not plr.Character then return end
+        local hrp = plr.Character:FindFirstChild("HumanoidRootPart"); if not hrp then return end
+        local bb = Instance.new("BillboardGui", hrp)
+        bb.Name = "Dragon_ESP_GUI"
+        bb.Size = UDim2.new(0, 120, 0, 40)
+        bb.AlwaysOnTop = true
+        bb.Enabled = C.ESP
+        local lbl = Instance.new("TextLabel", bb)
+        lbl.Size = UDim2.new(1, 0, 0.5, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = plr.Name
+        lbl.TextColor3 = C.ESPColor
+        lbl.TextStrokeTransparency = 0
+        lbl.Font = Enum.Font.GothamBold
+        lbl.TextSize = 14
+        local hp = Instance.new("TextLabel", bb)
+        hp.Size = UDim2.new(1, 0, 0.5, 0)
+        hp.Position = UDim2.new(0, 0, 0.5, 0)
+        hp.BackgroundTransparency = 1
+        hp.Text = "HUmanoid"
+        hp.TextColor3 = Color3.fromRGB(255, 100, 100)
+        hp.Font = Enum.Font.Gotham
+        hp.TextSize = 11
+        plr.CharacterAdded:Connect(function()
+            task.wait(1)
+            if C.ESP then add() end
+        end)
+    end
+    add()
+end
+for _, p in pairs(Players:GetPlayers()) do createESP(p) end
+Players.PlayerAdded:Connect(function(p) createESP(p) end)
+
+function updateESP()
+    for _, bb in pairs(ESPFolder:GetDescendants()) do
+        if bb:IsA("BillboardGui") then bb.Enabled = C.ESP end
+    end
+    -- həmçinin character içindəki ESP GUI-ləri
+    for _, p in pairs(Players:GetPlayers()) do
+        if p.Character then
+            for _, d in pairs(p.Character:GetDescendants()) do
+                if d:IsA("BillboardGui") and d.Name == "Dragon_ESP_GUI" then d.Enabled = C.ESP end
+            end
+        end
+    end
+end
+
+-- Full Bright
+function updateFullBright()
+    Lighting.Brightness = C.FullBright and 2 or 1
+    Lighting.Ambient = C.FullBright and Color3.fromRGB(180,180,180) or Color3.fromRGB(70,70,70)
+    Lighting.OutdoorAmbient = C.FullBright and Color3.fromRGB(180,180,180) or Color3.fromRGB(128,128,128)
+end
+
+--==============================================================
+-- 🎬 BUTTON ACTIONLAR
+--==============================================================
+function handleAction(id)
+    if id == "aim_reset" then C.AimTarget = nil; print("Dragon_270: Aim target reset")
+    elseif id == "clear_esp" then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character then
+                for _, d in pairs(p.Character:GetDescendants()) do
+                    if d:IsA("BillboardGui") and d.Name == "Dragon_ESP_GUI" then d:Destroy() end
+                end
+            end
+        end
+    elseif id == "tp_to" then
+        local closest, dist = nil, math.huge
+        local hrp = getHRP(); if not hrp then return end
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LP and p.Character then
+                local phrp = p.Character:FindFirstChild("HumanoidRootPart")
+                if phrp then
+                    local d = (phrp.Position - hrp.Position).Magnitude
+                    if d < dist then dist = d; closest = phrp end
+                end
+            end
+        end
+        if closest then hrp.CFrame = closest.CFrame end
+    elseif id == "tp_save" then
+        local hrp = getHRP(); if hrp then savedPos = hrp.CFrame; print("Dragon_270: Pos saved") end
+    elseif id == "tp_load" then
+        local hrp = getHRP(); if hrp and savedPos then hrp.CFrame = savedPos; print("Dragon_270: Pos loaded") end
+    elseif id == "rejoin" then
+        game:GetService("TeleportService"):Teleport(game.PlaceId, LP)
+    elseif id == "reset" then
+        local hum = getHum(); if hum then hum.Health = 0 end
+    elseif id == "fps" then
+        pcall(function()
+            settings().Rendering.QualityLevel = 1
+        end)
+        print("Dragon_270: FPS Boost")
+    elseif id == "hop" then
+        local t = game:GetService("TeleportService")
+        local places = {game.PlaceId}
+        pcall(function()
+            for _, plr in pairs(Players:GetPlayers()) do
+                if plr == LP then
+                    t:Teleport(game.PlaceId, LP)
+                end
+            end
+        end)
+    elseif id == "ui_lock" then
+        Main.Active = not Main.Active
+    elseif id == "ui_hide" then
+        Main.Visible = not Main.Visible
+    end
+end
+
+function applySelection(id, val)
+    if id == "SelectedChar" then
+        -- Karakter adı dəyişdirmə
+        pcall(function()
+            LP.CharacterAppearance = val
+        end)
+        print("Dragon_270: Karakter → "..val)
+    elseif id == "SelectedCloth" then
+        print("Dragon_270: Paltar → "..val)
+    elseif id == "SelectedSword" then
+        print("Dragon_270: Silah → "..val)
+    end
+end
+
+--==============================================================
+-- 🌈 RAINBOW MENU
+--==============================================================
+task.spawn(function()
+    local hue = 0
+    while true do
+        task.wait(0.05)
+        if C.RainbowMenu and Main.Visible then
+            hue = (hue + 0.01) % 1
+            local col = Color3.fromHSV(hue, 0.85, 1)
+            MainStroke.Color = col
+            Title.TextColor3 = col
+            ToggleBtn.BackgroundColor3 = Color3.fromHSV((hue+0.3)%1, 0.7, 0.35)
+            TogStroke.Color = col
+        end
+    end
+end)
+
+--==============================================================
+-- DRAG (Sürükləmə)
+--==============================================================
+local dragging, dragStart, startPos
+Title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true; dragStart = input.Position; startPos = Main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Close
+CloseBtn.MouseButton1Click:Connect(function() Main.Visible = false end)
+
+-- Toggle
+ToggleBtn.MouseButton1Click:Connect(function() Main.Visible = not Main.Visible end)
+
+-- AntiAFK
+task.spawn(function()
+    while true do
+        task.wait(60)
+        if C.AntiAFK then
+            pcall(function()
+                local v = Instance.new("VirtualInputManager")
+                v:SendKeyEvent(true, Enum.KeyCode.W, false, game)
+                task.wait(0.05)
+                v:SendKeyEvent(false, Enum.KeyCode.W, false, game)
+            end)
+        end
+    end
+end)
+
+print("🐉 Dragon_270 yükləndi! Menyu: 'Dragon_270' yaz və ya 🐉 düyməsinə bas")
